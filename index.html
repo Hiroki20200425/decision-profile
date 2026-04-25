@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>マイ・ディシジョン・プロファイル 〜無意識の「選択のクセ」診断〜</title>
+  
+  <!-- Tailwind CSS (デザイン用) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM (動作用) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel (ブラウザ内でReactをコンパイルするため) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <!-- ここからReactアプリのコード -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- アイコンコンポーネント (LucideのSVGを直接定義) ---
+    const Brain = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>);
+    const ArrowRight = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>);
+    const Zap = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>);
+    const Target = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>);
+    const ShieldAlert = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>);
+    const UserCheck = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>);
+    const Activity = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>);
+    const RefreshCcw = ({ className }) => (<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>);
+
+    // --- 質問データ ---
+    const questionsData = [
+      // C1: 先送り・現在バイアス
+      { id: 1, text: "帰宅して自分の部屋に入った瞬間。", a: "とりあえずベッドやソファに座る", b: "そのまま机に向かって座る", cat: "c1" },
+      { id: 2, text: "勉強中、スマホのLINE通知が光った。", a: "とりあえず画面や通知内容を見る", b: "見ない（スマホを裏返す・遠ざける）", cat: "c1" },
+      { id: 3, text: "提出期限が「1週間後」の課題が出た。", a: "期限の前日や当日に一気に片付ける", b: "その日のうちに少しだけ手をつける", cat: "c1" },
+      { id: 4, text: "休日の朝、目覚まし時計が鳴った。", a: "スヌーズ機能を使って限界まで寝る", b: "1回目のアラームで起きる", cat: "c1" },
+      { id: 5, text: "疲れて帰ってきた日の夜、カバンから勉強道具を。", a: "出さずにそのまま寝る", b: "とりあえず机の上に出す", cat: "c1" },
+      { id: 6, text: "勉強中、ふと「あのアニメの続きどうなったっけ？」と気になった。", a: "すぐにスマホで検索する", b: "メモだけして、検索は勉強後に回す", cat: "c1" },
+      // C2: 完璧主義・白黒思考
+      { id: 7, text: "2時間勉強するつもりが、予定より1時間半遅れてしまった。", a: "「今日はもういいや」と勉強をやめる", b: "残りの30分だけでも机に向かう", cat: "c2" },
+      { id: 8, text: "新しいノートの1ページ目で、大きく文字を書き間違えた。", a: "ページを破って綺麗に書き直す", b: "二重線で消してそのまま書き続ける", cat: "c2" },
+      { id: 9, text: "勉強を始めようと思ったが、机の上が散らかっている。", a: "完全に綺麗に片付けてから勉強を始める", b: "とりあえずノートを広げるスペースだけ空けて始める", cat: "c2" },
+      { id: 10, text: "休日の勉強スケジュールを立てる時。", a: "「10:00〜11:00 数学」のように時間単位で細かく立てる", b: "「午前は数学、午後は英語」くらいの大雑把な計画にする", cat: "c2" },
+      { id: 11, text: "模試で、どうしても解き方がわからない問題が出た。", a: "粘って考え込み、5分以上時間を使う", b: "適当にマークして、すぐ次の問題に行く", cat: "c2" },
+      // C3: 現状維持・サンクコスト
+      { id: 12, text: "いつもの英単語帳とは別に、学校で新しい単語帳が配られた。", a: "新しい方は使わず、いつもの単語帳だけを使い続ける", b: "とりあえず新しい単語帳を数ページめくって試してみる", cat: "c3" },
+      { id: 13, text: "半分まで進めた問題集が「自分には難しすぎる」と気づいた。", a: "せっかく買ったからもったいないと最後までやる", b: "潔く途中でやめて別の基礎問題集に変える", cat: "c3" },
+      { id: 14, text: "コンビニで飲み物を買う時。", a: "いつも飲んでいるお気に入りの定番商品を取る", b: "気になった新商品を取る", cat: "c3" },
+      { id: 15, text: "昼休みの過ごし方。", a: "毎日同じ場所で、同じメンバーと過ごす", b: "日によって違う場所に行ったり、違うメンバーと話したりする", cat: "c3" },
+      { id: 16, text: "ファミレスでメニューに迷った時。", a: "「前も美味しかったから」と同じものを頼む", b: "「食べたことないから」と違うものを頼む", cat: "c3" },
+      // C4: 他者同調・権威
+      { id: 17, text: "先生が「ここ重要」と言った箇所は、すでに自分が暗記済みの内容だった。", a: "みんなと同じように一応ノートに赤ペンで線を引く", b: "特に何も書かずにペンを置く", cat: "c4" },
+      { id: 18, text: "自分がわかりやすいと思っていた参考書を、友達数人が「あれ微妙だよね」と言っていた。", a: "使うのをやめて、別の参考書を探し始める", b: "気にせずそのまま使い続ける", cat: "c4" },
+      { id: 19, text: "グループワークで、自分の意見が全員と違っていた。", a: "自分の意見は引っ込めて、周りの意見に合わせる", b: "まずは自分の意見を主張してみる", cat: "c4" },
+      { id: 20, text: "本屋で参考書を買う時。", a: "「売上No.1！」などのポップがあるものを手に取る", b: "ポップは見ずに、中身のレイアウトを見て決める", cat: "c4" },
+      { id: 21, text: "友達が「昨日5時間勉強した」と言っていた。", a: "焦って、その日の自分の勉強計画を無理やり増やす", b: "焦らず、もともと立てていた自分の計画通りに進める", cat: "c4" },
+      // C5: 直感・感情・確証バイアス
+      { id: 22, text: "模試の結果が返却された時。", a: "まず「A〜E」の判定だけを見て一喜一憂する", b: "判定よりも先に、各教科の点数や間違えた箇所を確認する", cat: "c5" },
+      { id: 23, text: "志望校の口コミサイトを見る時。", a: "「★5（高評価）」のレビューから順番に読む", b: "「★1（低評価）」のレビューもあえて開いて読む", cat: "c5" },
+      { id: 24, text: "長文読解で、知らない英単語が1つ出てきた。", a: "単語の意味が気になって、そこで立ち止まってしまう", b: "前後の文脈から推測して、気にせず読み進める", cat: "c5" },
+      { id: 25, text: "問題集の答え合わせのタイミング。", a: "キリの良いところまでまとめて解いてから、一気に丸つけする", b: "1問、または1ページごとにこまめに丸つけする", cat: "c5" },
+      { id: 26, text: "数学の問題を読んで、解き方がパッと浮かばなかった時。", a: "5分未満ですぐに解答・解説を見る", b: "答えを見ずに、とりあえず図や式を書いて10分以上粘る", cat: "c5" },
+      { id: 27, text: "「今日はなんだかやる気が出ないな」という日。", a: "勉強机には座らず、YouTubeやSNSを開く", b: "とりあえず勉強机には座る", cat: "c5" },
+      { id: 28, text: "小テスト前日、どうしても勉強に手がつかない時。", a: "「明日早起きしてやろう」と一旦寝る", b: "「1ページだけ見よう」と単語帳を開く", cat: "c5" },
+      { id: 29, text: "YouTubeで勉強法の動画を見る時。", a: "好きなYouTuberや有名な人が出ている動画を選ぶ", b: "サムネイルを見て、自分に必要そうな内容の動画を選ぶ", cat: "c5" },
+      { id: 30, text: "英語の文法問題で、選択肢に迷った時。", a: "「なんとなくこれが正解っぽい」と直感で選ぶ", b: "「他の選択肢がなぜ違うか」の理由をつけてから消去法で選ぶ", cat: "c5" }
+    ];
+
+    // --- 診断タイプデータ ---
+    const typeProfiles = {
+      c1: {
+        name: "刹那の逃亡者",
+        subName: "先送りスプリンター",
+        color: "text-red-500",
+        bgColor: "bg-red-50",
+        barColor: "bg-red-500",
+        borderColor: "border-red-500",
+        icon: <Zap className="w-8 h-8 text-red-500" />,
+        desc: "目の前の「めんどくさい」「疲れた」という感情（現在バイアス）に無意識に負けやすいタイプ。遠い未来の「合格」より、今の「快適さ」を脳が自動選択しています。",
+        action: "『5分だけルール』を導入しよう。「やる気」を待つのではなく、とりあえず机に座って1ページ開くこと。脳は「やり始めるとやる気が出る（作業興奮）」仕組みになっています。"
+      },
+      c2: {
+        name: "0か100かの完璧主義",
+        subName: "白黒アナリスト",
+        color: "text-blue-500",
+        bgColor: "bg-blue-50",
+        barColor: "bg-blue-500",
+        borderColor: "border-blue-500",
+        icon: <Target className="w-8 h-8 text-blue-500" />,
+        desc: "100%計画通りにいかないと「もうダメだ」と全てを投げ出してしまう「白黒思考」が強いタイプ。計画を細かく立てすぎて自滅する傾向があります。",
+        action: "『とりあえず60点主義』を持とう。1日サボってしまっても「0点」ではなく、寝る前の英単語1個でも「1点」です。「完璧にやること」より「不完全でも続けること」を脳に覚えさせよう。"
+      },
+      c3: {
+        name: "変化を恐れる番人",
+        subName: "現状維持キーパー",
+        color: "text-green-500",
+        bgColor: "bg-green-50",
+        barColor: "bg-green-500",
+        borderColor: "border-green-500",
+        icon: <ShieldAlert className="w-8 h-8 text-green-500" />,
+        desc: "「今までこうだったから」という理由だけで無意識に同じ選択を続けるタイプ。せっかく買った合わない問題集を使い続ける（サンクコスト効果）など、効率の悪さに気づきにくいです。",
+        action: "『損切りの勇気』を持とう。定期的に「今の勉強法は本当に成果が出ているか？」と自分に問いかけ、合わなければ潔く捨てる・変える選択を意識的に行ってみよう。"
+      },
+      c4: {
+        name: "周りが気になる同調者",
+        subName: "キョロキョロフォロワー",
+        color: "text-purple-500",
+        bgColor: "bg-purple-50",
+        barColor: "bg-purple-500",
+        borderColor: "border-purple-500",
+        icon: <UserCheck className="w-8 h-8 text-purple-500" />,
+        desc: "友達の進捗や、先生・ネットの「おすすめ」に無意識に流されやすいタイプ（同調バイアス）。自分の芯がブレやすく、他人と比べて不必要に焦ってしまいます。",
+        action: "『自分軸のフィルター』を持とう。他人の情報が入ってきた時、反射的に受け入れるのではなく「それは『今の自分』のレベルや状況に合っているか？」とワンクッション置いて考えるクセをつけよう。"
+      },
+      c5: {
+        name: "気分と直感の支配者",
+        subName: "エモーショナル・フィーラー",
+        color: "text-orange-500",
+        bgColor: "bg-orange-50",
+        barColor: "bg-orange-500",
+        borderColor: "border-orange-500",
+        icon: <Activity className="w-8 h-8 text-orange-500" />,
+        desc: "その時の「気分（モチベーション）」やパッと見の「直感」で意思決定をしがち。自分にとって都合の良い情報だけを集めてしまう（確証バイアス）傾向もあります。",
+        action: "『気分と行動の切り離し』を行おう。勉強は「モチベーションが上がってからやる」のではなく「毎日の歯磨き」と同じルーティンに。直感で解いた問題は「なぜそう考えたか」言語化するクセをつけよう。"
+      }
+    };
+
+    function App() {
+      const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'result'
+      const [questions, setQuestions] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [results, setResults] = useState(null);
+
+      // 配列をシャッフルする関数（毎回違う順番で出題し、法則性を隠す）
+      const shuffleArray = (array) => {
+        const shuffled = [...array];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+      };
+
+      const startGame = () => {
+        setQuestions(shuffleArray(questionsData));
+        setCurrentIndex(0);
+        setAnswers({});
+        window.scrollTo(0, 0); // 画面トップに戻す
+        setGameState('playing');
+      };
+
+      const handleAnswer = (choice) => {
+        const currentQ = questions[currentIndex];
+        setAnswers(prev => ({ ...prev, [currentQ.id]: { choice, cat: currentQ.cat } }));
+
+        if (currentIndex < questions.length - 1) {
+          setCurrentIndex(prev => prev + 1);
+          window.scrollTo(0, 0);
+        } else {
+          calculateResults();
+        }
+      };
+
+      const calculateResults = () => {
+        // カテゴリごとの「A（無意識のクセ）」を選択した回数と問題数を集計
+        const stats = {
+          c1: { count: 0, total: 6 },
+          c2: { count: 0, total: 5 },
+          c3: { count: 0, total: 5 },
+          c4: { count: 0, total: 5 },
+          c5: { count: 0, total: 9 },
+        };
+
+        Object.values(answers).forEach(ans => {
+          if (ans.choice === 'A') {
+            stats[ans.cat].count += 1;
+          }
+        });
+
+        // 各カテゴリのパーセンテージを計算
+        const percentages = {};
+        let maxPercentage = -1;
+        let mainType = 'c1';
+
+        Object.keys(stats).forEach(cat => {
+          const percent = Math.round((stats[cat].count / stats[cat].total) * 100);
+          percentages[cat] = percent;
+          
+          // 一番パーセンテージが高いものをメインタイプに設定
+          if (percent > maxPercentage) {
+            maxPercentage = percent;
+            mainType = cat;
+          }
+        });
+
+        setResults({ mainType, percentages });
+        window.scrollTo(0, 0);
+        setGameState('result');
+      };
+
+      const restart = () => {
+        window.scrollTo(0, 0);
+        setGameState('start');
+      };
+
+      // --- 画面レンダリング ---
+      if (gameState === 'start') {
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center p-4">
+            <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-indigo-600 p-8 text-center text-white">
+                <Brain className="w-16 h-16 mx-auto mb-4 opacity-90" />
+                <h1 className="text-2xl font-bold mb-2">マイ・ディシジョン<br/>プロファイル</h1>
+                <p className="text-indigo-100 text-sm">無意識の「選択のクセ」診断</p>
+              </div>
+              <div className="p-8 text-center text-slate-700">
+                <p className="mb-6 text-left leading-relaxed">
+                  人間は1日に<strong>3万5000回</strong>も何かを選択しています。<br/><br/>
+                  その多くは、脳がエネルギーを節約するために「無意識（オートモード）」で判断しています。この診断で、あなたの<strong>脳のクセ（バイアス）</strong>をハッキングしましょう！
+                </p>
+                <button 
+                  onClick={startGame}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-2"
+                >
+                  診断スタート（全30問）
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      if (gameState === 'playing') {
+        const q = questions[currentIndex];
+        const progress = ((currentIndex) / questions.length) * 100;
+
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center p-4">
+            <div className="max-w-md w-full">
+              {/* プログレスバー */}
+              <div className="mb-8">
+                <div className="flex justify-between text-sm text-slate-500 mb-2 font-medium">
+                  <span>Question {currentIndex + 1} / {questions.length}</span>
+                  <span>{Math.round(progress)}%</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-2.5">
+                  <div className="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
+                </div>
+              </div>
+
+              {/* 質問カード */}
+              <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                <h2 className="text-xl font-bold text-slate-800 mb-8 leading-relaxed">
+                  {q.text}
+                </h2>
+                
+                <div className="space-y-4">
+                  <button 
+                    onClick={() => handleAnswer('A')}
+                    className="w-full text-left p-4 rounded-xl border-2 border-slate-100 hover:border-indigo-300 hover:bg-indigo-50 transition-all active:scale-[0.98] group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold group-hover:bg-indigo-200 group-hover:text-indigo-700">A</div>
+                      <span className="text-slate-700 font-medium">{q.a}</span>
+                    </div>
+                  </button>
+                  <button 
+                    onClick={() => handleAnswer('B')}
+                    className="w-full text-left p-4 rounded-xl border-2 border-slate-100 hover:border-indigo-300 hover:bg-indigo-50 transition-all active:scale-[0.98] group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold group-hover:bg-indigo-200 group-hover:text-indigo-700">B</div>
+                      <span className="text-slate-700 font-medium">{q.b}</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+              <p className="text-center text-xs text-slate-400">直感で、普段自分がやりがちな方を選んでください</p>
+            </div>
+          </div>
+        );
+      }
+
+      if (gameState === 'result') {
+        const profile = typeProfiles[results.mainType];
+
+        return (
+          <div className="min-h-screen py-12 px-4">
+            <div className="max-w-md w-full mx-auto space-y-6">
+              
+              {/* メイン結果カード */}
+              <div className={`bg-white rounded-3xl shadow-xl overflow-hidden border-t-8 ${profile.borderColor}`}>
+                <div className={`p-8 text-center ${profile.bgColor}`}>
+                  <div className="flex justify-center mb-4">
+                    <div className="p-4 bg-white rounded-full shadow-sm">
+                      {profile.icon}
+                    </div>
+                  </div>
+                  <p className="text-sm font-bold text-slate-500 mb-1">あなたの最も強い無意識のクセは...</p>
+                  <h2 className={`text-xl font-bold mb-1 ${profile.color}`}>{profile.name}</h2>
+                  <h1 className="text-3xl font-black text-slate-800">{profile.subName}</h1>
+                </div>
+                
+                <div className="p-6">
+                  <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <Brain className="w-5 h-5 text-slate-400"/>
+                    クセの正体
+                  </h3>
+                  <p className="text-slate-600 text-sm leading-relaxed mb-6">
+                    {profile.desc}
+                  </p>
+                  
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                      <Activity className="w-5 h-5 text-indigo-500"/>
+                      明日からの処方箋（ルール）
+                    </h3>
+                    <p className="text-indigo-900 text-sm leading-relaxed font-medium">
+                      {profile.action}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* クセのレーダー（プログレスバー一覧） */}
+              <div className="bg-white rounded-2xl shadow-md p-6">
+                <h3 className="font-bold text-slate-800 mb-4 text-center">あなたの「クセの強さ」詳細</h3>
+                <div className="space-y-4">
+                  {Object.keys(typeProfiles).map(cat => (
+                    <div key={cat}>
+                      <div className="flex justify-between text-xs font-bold mb-1">
+                        <span className="text-slate-600">{typeProfiles[cat].subName}度</span>
+                        <span className="text-slate-400">{results.percentages[cat]}%</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2">
+                        <div 
+                          className={`h-2 rounded-full ${typeProfiles[cat].barColor} opacity-80`} 
+                          style={{ width: `${results.percentages[cat]}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-400 mt-4 text-center">
+                  ※パーセンテージが高いほど、その状況で脳が「オートモード（無意識）」で判断を下している証拠です。
+                </p>
+              </div>
+
+              <button 
+                onClick={restart}
+                className="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 rounded-xl transition-colors flex items-center justify-center gap-2"
+              >
+                <RefreshCcw className="w-5 h-5" />
+                もう一度診断する
+              </button>
+
+            </div>
+          </div>
+        );
+      }
+
+      return null;
+    }
+
+    // Reactアプリの描画
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
